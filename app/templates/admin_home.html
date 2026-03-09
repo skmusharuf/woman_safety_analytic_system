@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>👮 Admin Control Panel</h2>
+
+<div class="quick-actions">
+    <div id="stats"></div>
+
+<script>
+fetch("/admin/analytics")
+.then(res => res.json())
+.then(data => {
+    document.getElementById("stats").innerHTML = `
+        <p>Total SOS: ${data.total_sos}</p>
+        <p>Last 24 hrs: ${data.last_24_hours}</p>
+        <p>Auto SOS: ${data.auto_sos}</p>
+        <p>Resolved: ${data.resolved}</p>
+    `;
+});
+</script>
+    <a href="/admin/map" class="card">🗺 Live SOS Map</a>
+
+    <a href="/admin/sos/all" class="card">📋 SOS Records</a>
+
+    <a href="/admin/logs" class="card">🧾 Audit Logs</a>
+
+</div>
+
+{% endblock %}

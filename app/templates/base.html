@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Women Safety{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">🛡 Women Safety</div>
+    <div class="nav-links left-align">
+        <a href="/">Home</a>
+
+    </div>
+</nav>
+
+<div class="main-container">
+    {% block content %}{% endblock %}
+</div>
+
+<footer>
+    © 2026 Women Safety • Stay Safe • Stay Strong
+</footer>
+<script>
+function logout(){
+    fetch("/auth/logout", {method:"POST"})
+    .then(()=> window.location="/");
+}
+</script>
+
+</body>
+</html>

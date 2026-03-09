@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+
+    <style>
+        body {
+            margin:0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg,#6a11cb,#2575fc);
+            height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+        }
+
+        .login-card {
+            background:white;
+            padding:40px;
+            border-radius:16px;
+            box-shadow:0 20px 50px rgba(0,0,0,0.25);
+            width:350px;
+            text-align:center;
+            animation: fadeIn 0.6s ease;
+        }
+
+        h2 {
+            margin-bottom:20px;
+            color:#333;
+        }
+
+        input {
+            width:100%;
+            padding:12px;
+            margin:10px 0;
+            border-radius:8px;
+            border:1px solid #ddd;
+            font-size:16px;
+        }
+
+        button {
+            width:100%;
+            padding:12px;
+            margin-top:15px;
+            border:none;
+            border-radius:8px;
+            background:#2575fc;
+            color:white;
+            font-size:16px;
+            cursor:pointer;
+            transition:0.3s;
+        }
+
+        button:hover {
+            background:#1a5de8;
+        }
+
+        .register-link {
+            margin-top:15px;
+            font-size:14px;
+        }
+
+        .register-link a {
+            color:#2575fc;
+            text-decoration:none;
+            font-weight:bold;
+        }
+
+        @keyframes fadeIn {
+            from { opacity:0; transform:translateY(20px); }
+            to { opacity:1; transform:translateY(0); }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-card">
+    <h2>🔐 Welcome Back</h2>
+
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="loginUser()">Login</button>
+
+    <p class="register-link">
+        New user? <a href="/auth/register">Create account</a>
+    </p>
+
+    <p id="msg"></p>
+</div>
+
+<script>
+function loginUser() {
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    fetch("/auth/user/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            email: email,
+            password: password
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("msg").innerText =
+            data.message || data.error;
+
+        if (data.redirect) {
+            window.location.href = data.redirect;
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Women Safety{% endblock %}
+
+{% block content %}
+
+<div class="home-container">
+    <h1 class="hero-title">
+    Women Safety <span class="hero-highlight">System</span>
+</h1>
+
+<p class="hero-subtitle">
+    Smart protection for a safer tomorrow
+</p>
+   
+    <div class="home-cards">
+
+        <!-- USER -->
+        <div class="home-card">
+            <h3>User Access</h3>
+            <p>Stay safe, monitor risk & send SOS alerts.</p>
+            <a href="/auth/login" class="home-btn">User Login</a>
+            <a href="/auth/register" class="home-link">Create Account</a>
+        </div>
+
+        <!-- ADMIN -->
+        <div class="home-card admin">
+            <h3>Admin Panel</h3>
+            <p>Monitor alerts & manage emergency response.</p>
+            <a href="/auth/admin-login" class="home-btn">Admin Login</a>
+            <a href="/auth/admin-register" class="home-link">Create Admin</a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

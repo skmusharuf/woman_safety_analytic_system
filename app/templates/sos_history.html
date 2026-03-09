@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h2>SOS History Test</h2>
+
+{% if events %}
+    {% for e in events %}
+        <p>{{ e.id }} - {{ e.status }}</p>
+    {% endfor %}
+{% else %}
+    <p>No SOS alerts yet.</p>
+{% endif %}
+
+</body>
+</html>
+{% block title %}SOS History{% endblock %}
+
+{% block content %}
+
+<div class="dashboard">
+    <h2>🚨 SOS History</h2>
+
+    {% if events %}
+        <table class="history-table">
+            <tr>
+                <th>ID</th>
+                <th>Status</th>
+                <th>Location</th>
+                <th>Time</th>
+            </tr>
+
+            {% for e in events %}
+            <tr>
+                <td>{{ e.id }}</td>
+                <td>{{ e.status }}</td>
+                <td>{{ e.latitude }}, {{ e.longitude }}</td>
+                <td>{{ e.created_at }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% else %}
+        <p>No SOS alerts yet.</p>
+    {% endif %}
+
+</div>
+
+{% endblock %}

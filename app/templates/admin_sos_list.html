@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}SOS Records{% endblock %}
+
+{% block content %}
+
+<div class="dashboard">
+    <h2>📋 SOS Records</h2>
+
+    {% if events %}
+    <div class="table-wrapper">
+        <table class="sos-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Contact</th>
+                    <th>Status</th>
+                    <th>Location</th>
+                    <th>Time</th>
+                    <th>Map</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for e in events %}
+                <tr>
+                    <td>#{{ e.id }}</td>
+
+                    <td>{{ e.user_id }}</td>
+
+                    <td>
+                        {% if e.user and e.user.phone %}
+                            {{ e.user.phone }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <span class="status
+                            {% if e.status == 'ACTIVE' %}status-active
+                            {% elif e.status == 'AUTO_TRIGGERED' %}status-auto
+                            {% else %}status-resolved
+                            {% endif %}">
+                            {{ e.status }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ e.latitude }}, {{ e.longitude }}
+                    </td>
+
+                    <td>
+                        {{ e.created_at.strftime('%d %b %Y %H:%M') }}
+                    </td>
+
+                    <td>
+                        <a href="https://www.google.com/maps?q={{ e.latitude }},{{ e.longitude }}"
+                           target="_blank"
+                           class="map-btn">
+                           Open
+                        </a>
+                    </td>
+
+                    <td>
+                        {% if e.status != "RESOLVED" %}
+                        <button class="resolve-btn"
+        data-id="{{ e.id }}"
+        onclick="resolveSOS(this)">
+                            ✔ Resolve
+                        </button>
+                        {% else %}
+                        <span class="resolved-text">Done</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+    {% else %}
+        <p>No SOS records found.</p>
+    {% endif %}
+</div>
+
+<script>
+function resolveSOS(id){
+    if(!confirm("Mark this SOS as resolved?")) return;
+
+    fetch(`/admin/sos/${id}/resolve`, { method:"POST" })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        location.reload();
+    });
+}
+</script>
+
+{% endblock %}

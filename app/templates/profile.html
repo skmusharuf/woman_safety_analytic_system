@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+
+<div class="profile-container">
+
+    <h2>👤 Profile</h2>
+
+    <!-- VIEW MODE -->
+    <div id="viewMode" {% if not profile_completed %}style="display:none"{% endif %}>
+
+        <div class="profile-card">
+            <p><strong>Phone:</strong> {{ phone }}</p>
+            <p><strong>Emergency Email 1:</strong> {{ email1 }}</p>
+            <p><strong>Emergency Email 2:</strong> {{ email2 }}</p>
+        </div>
+
+        <button class="edit-btn" onclick="enableEdit()">Edit Profile</button>
+    </div>
+
+    <!-- EDIT MODE -->
+    <div id="editMode" {% if profile_completed %}style="display:none"{% endif %}>
+
+        <div class="profile-form">
+
+            <input type="text" id="phone" placeholder="Phone Number" value="{{ phone }}">
+            <input type="email" id="email1" placeholder="Emergency Email 1" value="{{ email1 }}">
+            <input type="email" id="email2" placeholder="Emergency Email 2" value="{{ email2 }}">
+
+            <button onclick="saveProfile()">Save Profile</button>
+
+            {% if profile_completed %}
+            <button class="cancel-btn" onclick="cancelEdit()">Cancel</button>
+            {% endif %}
+
+            <p id="msg"></p>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+function enableEdit(){
+    document.getElementById("viewMode").style.display="none";
+    document.getElementById("editMode").style.display="block";
+}
+
+function cancelEdit(){
+    document.getElementById("editMode").style.display="none";
+    document.getElementById("viewMode").style.display="block";
+}
+
+function saveProfile(){
+
+    fetch("/auth/profile/update",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            phone:document.getElementById("phone").value,
+            emergency_email_1:document.getElementById("email1").value,
+            emergency_email_2:document.getElementById("email2").value
+        })
+    })
+    .then(res=>res.json())
+    .then(data=>{
+        document.getElementById("msg").innerText=data.message || data.error;
+
+        if(data.message){
+            location.reload();  // reload to show saved view
+        }
+    });
+}
+
+</script>
+
+<style>
+.profile-container{
+    max-width:500px;
+    margin:auto;
+    text-align:center;
+}
+
+.profile-card{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    margin-bottom:20px;
+}
+
+.profile-form input{
+    width:100%;
+    padding:12px;
+    margin:10px 0;
+    border-radius:8px;
+    border:1px solid #ddd;
+}
+
+.profile-form button,
+.edit-btn{
+    padding:12px 20px;
+    border:none;
+    border-radius:8px;
+    background:#ff4b6e;
+    color:white;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+.cancel-btn{
+    background:gray;
+}
+</style>
+
+{% endblock %}

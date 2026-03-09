@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="admin-grid">
+
+    <div class="admin-card">
+        <h3>🚨 Active SOS</h3>
+        <p>View & manage active emergencies</p>
+        <button onclick="loadSOS()">Load Active SOS</button>
+    </div>
+
+    <div class="admin-card">
+        <h3>📊 SOS Status</h3>
+        <p>View statistics & counts</p>
+        <button onclick="loadStats()">View Stats</button>
+    </div>
+
+    <div class="admin-card">
+        <h3>🗺 Admin Map</h3>
+        <p>Live monitoring of SOS locations</p>
+        <button onclick="location.href='/admin/map'">
+            Open Map
+        </button>
+    </div>
+
+    <div class="admin-card">
+        <h3>📋 SOS Records</h3>
+        <p>View all SOS alerts</p>
+        <button onclick="location.href='/admin/sos/all'">
+            View Records
+        </button>
+    </div>
+
+</div>
+
+<ul id="sosList"></ul>
+
+<script>
+function loadSOS(){
+    fetch("/admin/sos/active")
+    .then(res=>res.json())
+    .then(data=>{
+        const list=document.getElementById("sosList");
+        list.innerHTML="";
+        if(data.count === 0){
+    alert("✅ No active SOS alerts");
+    return;
+}
+        data.active_sos_events.forEach(s=>{
+            const li=document.createElement("li");
+            li.innerHTML = `
+                SOS #${s.sos_id} - ${s.status}
+                <button onclick="resolveSOS(${s.sos_id})">Resolve</button>
+            `;
+            list.appendChild(li);
+        });
+    });
+}
+
+function loadStats(){
+    fetch("/admin/stats")
+    .then(res=>res.json())
+    .then(data=>{
+        alert(
+            `Total: ${data.total_sos}
+Today: ${data.today_sos}
+Auto: ${data.auto_sos}`
+        );
+    });
+}
+
+function resolveSOS(id){
+    fetch(`/admin/sos/${id}/resolve`,{method:"POST"})
+    .then(()=>loadSOS());
+}
+</script>
+<script>
+const videoElement = document.getElementById("camera");
+const gestureStatus = document.getElementById("gestureStatus");
+
+let sosSent = false;
+
+const pose = new Pose.Pose({
+    locateFile: (file) =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+});
+
+pose.setOptions({
+    modelComplexity: 0,
+    smoothLandmarks: true,
+    minDetectionConfidence: 0.5,
+    minTrackingConfidence: 0.5
+});
+
+pose.onResults(results => {
+    if (!results.poseLandmarks) return;
+
+    const leftWrist = results.poseLandmarks[15];
+    const rightWrist = results.poseLandmarks[16];
+    const nose = results.poseLandmarks[0];
+
+    // distress gesture = both hands above head
+    if (leftWrist.y < nose.y && rightWrist.y < nose.y) {
+
+        gestureStatus.innerText = "🚨 Distress gesture detected!";
+        gestureStatus.style.color = "red";
+
+        if (!sosSent) {
+            sosSent = true;
+            triggerSOS();
+        }
+    } else {
+        gestureStatus.innerText = "Monitoring gestures...";
+        gestureStatus.style.color = "#666";
+    }
+});
+
+const camera = new Camera(videoElement, {
+    onFrame: async () => {
+        await pose.send({ image: videoElement });
+    },
+    width: 640,
+    height: 480
+});
+
+camera.start();
+</script>
+{% endblock %}

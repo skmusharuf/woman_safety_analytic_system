@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-grid">
+
+        <div class="status-card">
+            <h3>🛡 Risk Level</h3>
+            <p id="riskStatus">Checking...</p>
+        </div>
+        
+        <div class="status-card">
+            <h3>⭐ Risk Score</h3>
+            <p id="safetyScore">--</p>
+        </div>
+
+        <div class="status-card">
+            <h3>🛡 Safety Tips</h3>
+            <ul id="safetyTips"></ul>
+        </div>
+
+        <div class="status-card">
+            <h3>🚓 Nearby Help</h3>
+            <ul id="nearbyHelp"></ul>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Floating SOS -->
+<div class="column column-actions">
+
+    <a href="{{ url_for('auth.profile_page') }}" class="card">
+        👤 Profile
+    </a>
+
+    <button class="floating-sos" onclick="triggerSOS()">
+        🚨 SOS
+    </button>
+    <div class="gesture-box">
+    <h3>✋ Gesture SOS</h3>
+    <video id="camera" autoplay playsinline></video>
+    <p id="gestureStatus">Monitoring gestures...</p>
+</div>
+
+</div>
+<audio id="alertSound" src="/static/alert.mp3"></audio>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const cards = document.querySelectorAll(".status-card, .sos-card, .card");
+
+    cards.forEach((card, i) => {
+        card.style.opacity = 0;
+        card.style.transform = "translateY(20px)";
+
+        setTimeout(() => {
+            card.style.transition = "0.6s ease";
+            card.style.opacity = 1;
+            card.style.transform = "translateY(0)";
+        }, i * 150);
+    });
+});
+function showDangerAlert(){
+    const alertBox = document.createElement("div");
+    alertBox.innerHTML = "🚨 HIGH RISK AREA — Stay Alert!";
+    alertBox.className = "danger-alert";
+
+    document.body.appendChild(alertBox);
+
+    setTimeout(() => alertBox.remove(), 5000);
+}
+function triggerSOS() {
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported");
+        return;
+    }
+    navigator.geolocation.getCurrentPosition((pos) => {
+
+        fetch("/sos/trigger", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude
+            })
+        })
+        .then(res => res.json())
+        .then(data => alert(data.message || data.error));
+
+    });
+}
+function loadNearbyHelp(lat, lng){
+    const query = `
+    [out:json];
+    (
+      node["amenity"="police"](around:3000, ${lat}, ${lng});
+      node["amenity"="hospital"](around:3000, ${lat}, ${lng});
+    );
+    out;
+    `;
+
+    fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        body: query
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        const helpList = document.getElementById("nearbyHelp");
+        helpList.innerHTML = "";
+
+        if(data.elements.length === 0){
+            helpList.innerHTML = "<li>No nearby help found</li>";
+            return;
+        }
+
+        data.elements.slice(0,5).forEach(place => {
+
+            const name = place.tags.name || "Nearby Help";
+            const type = place.tags.amenity;
+            const placeLat = place.lat;
+            const placeLng = place.lon;
+
+            const item = document.createElement("li");
+
+            const icon = type === "police" ? "🚓" : "🏥";
+            item.innerHTML = `
+<div class="help-row">
+    <span class="help-name">
+        ${icon} ${name}
+    </span>
+
+    <a href="https://www.google.com/maps/dir/?api=1&destination=${placeLat},${placeLng}"
+       target="_blank"
+       class="route-btn">
+       Route
+    </a>
+</div>
+`;
+      helpList.appendChild(item);
+        });
+
+    })
+    .catch(err => {
+        console.error("Nearby help error:", err);
+    });
+}
+let sending = false;
+
+function checkRisk() {
+    if (sending) return;   // prevent overlapping requests
+    sending = true;
+
+    navigator.geolocation.getCurrentPosition((pos) => {
+        loadNearbyHelp(pos.coords.latitude, pos.coords.longitude);
+
+        fetch("/location/update", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+
+            console.log("Risk API Response:", data);
+
+            const status = document.getElementById("riskStatus");
+            const score = document.getElementById("safetyScore");
+
+            const level = data.risk_level || "SAFE";
+            const safety = data.safety_score ?? "--";
+
+            status.innerText = "Risk Level: " + level;
+            score.innerText = safety + " / 100";
+
+            status.classList.remove("low","medium","high");
+
+            if(level === "LOW") status.classList.add("low");
+            if(level === "MEDIUM") status.classList.add("medium");
+            if(level === "HIGH"){
+    document.body.classList.add("danger-bg");
+
+    if(!window.highRiskShown){
+        alert("🚨 HIGH RISK AREA!\nSOS has been triggered for your safety.");
+        window.highRiskShown = true;
+    }
+
+} else {
+    document.body.classList.remove("danger-bg");
+    window.highRiskShown = false;
+}
+const tips = document.getElementById("safetyTips");
+if(data.risk_level === "HIGH"){ 
+    showDangerAlert();
+    tips.innerHTML = `
+        <li>⚠ Move to crowded area immediately</li>
+        <li>📞 Call emergency contact</li>
+        <li>🚨 SOS recommended</li>
+    `;
+}
+else if(data.risk_level === "MEDIUM"){
+    tips.innerHTML = `
+        <li>Stay alert</li>
+        <li>Avoid dark streets</li>
+        <li>Keep phone accessible</li>
+    `;
+}
+else{
+    tips.innerHTML = `
+        <li>Area looks safe</li>
+        <li>Stay aware of surroundings</li>
+        <li>Keep emergency contacts ready</li>
+    `;
+}
+if(data.risk_level === "HIGH"){ 
+    tips.innerHTML = `
+        <li>⚠ Move to crowded area immediately</li>
+        <li>📞 Call emergency contact</li>
+        <li>🚨 SOS recommended</li>
+    `;
+}
+else if(data.risk_level === "MEDIUM"){
+    tips.innerHTML = `
+        <li>Stay alert</li>
+        <li>Avoid dark streets</li>
+        <li>Keep phone accessible</li>
+    `;
+}
+else{
+    tips.innerHTML = `
+        <li>Area looks safe</li>
+        <li>Stay aware of surroundings</li>
+        <li>Keep emergency contacts ready</li>
+    `;
+}   
+        })
+        .catch(err => {
+            console.error("Risk fetch error:", err);
+        })
+        .finally(() => sending = false);
+
+    });
+}
+
+// run every 10 seconds
+setInterval(checkRisk, 10000);
+function checkSOSAlert(){
+    fetch("/sos/check")
+    .then(res => res.json())
+    .then(data => {
+        if(data.active){
+            alert("🚨 SOS triggered for your safety!");
+        }
+    });
+}
+
+setInterval(checkSOSAlert, 5000);
+// run immediately
+checkRisk();
+</script>
+<!-- Gesture Detection -->
+
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+
+<script>
+const videoElement = document.getElementById('camera');
+const gestureStatus = document.getElementById('gestureStatus');
+
+let sosSent = false;
+
+const pose = new Pose({
+    locateFile: file =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
+});
+
+pose.setOptions({
+    modelComplexity: 0,
+    smoothLandmarks: true,
+    minDetectionConfidence: 0.5,
+    minTrackingConfidence: 0.5
+});
+
+pose.onResults(results => {
+    if (!results.poseLandmarks) return;
+
+    const leftWrist = results.poseLandmarks[15];
+    const rightWrist = results.poseLandmarks[16];
+    const nose = results.poseLandmarks[0];
+
+    if (leftWrist.y < nose.y && rightWrist.y < nose.y) {
+
+        gestureStatus.innerText = "🚨 Distress gesture detected!";
+
+        // trigger SOS once
+        if (!sosSent) {
+            sosSent = true;
+            triggerSOS();
+        }
+
+    } else {
+        sosSent = false;
+        gestureStatus.innerText = "Monitoring gestures...";
+    }
+});
+
+const camera = new Camera(videoElement, {
+    onFrame: async () => {
+        await pose.send({image: videoElement});
+    },
+    width: 320,
+    height: 240
+});
+
+camera.start();
+</script>
+
+{% endblock %}
