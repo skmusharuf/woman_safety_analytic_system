@@ -9,9 +9,9 @@ class Config:
     MAIL_PORT = 465
     MAIL_USE_TLS = False
     MAIL_USE_SSL = True
-    MAIL_USERNAME = "hbye77991@gmail.com"
-    MAIL_PASSWORD = "odfe dnfj qtet atbp"
+    MAIL_USERNAME = "xxxxxxxxxx"
+    MAIL_PASSWORD = "xxxx xxxx xxxx xxxx"
     MAIL_DEFAULT_SENDER = MAIL_USERNAME
-    ADMIN_EMAIL = "admin@gmail.com"
+    ADMIN_EMAIL = "xxxxxxx"
     ENCRYPTION_KEY = os.environ.get("ENCRYPTION_KEY") or "my-secret-encryption-key"
     

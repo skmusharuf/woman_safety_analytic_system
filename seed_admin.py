@@ -5,8 +5,8 @@ from app.models import Admin
 app = create_app()
 
 with app.app_context():
-    admin = Admin(username="admin")
-    admin.set_password("admin123")
+    admin = Admin(username="xxx")
+    admin.set_password("xxxx")
 
     db.session.add(admin)
     db.session.commit()
